@@ -1,3 +1,5 @@
+"use client";
+
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { v4 as uuidv4 } from "uuid";
@@ -31,8 +33,6 @@ function nextQuoteNumber(settings: BusinessSettings): {
 }
 
 interface Store extends AppState {
-  hydrated: boolean;
-  setHydrated: (v: boolean) => void;
   resetToSeed: () => void;
 
   // Clients
@@ -72,10 +72,7 @@ export const useAppStore = create<Store>()(
   persist(
     (set, get) => ({
       ...empty,
-      hydrated: false,
-      setHydrated: (v) => set({ hydrated: v }),
-
-      resetToSeed: () => set({ ...buildSeedData(), hydrated: true }),
+      resetToSeed: () => set({ ...buildSeedData() }),
 
       addClient: (data) => {
         const id = uuidv4();
@@ -295,12 +292,8 @@ export const useAppStore = create<Store>()(
     {
       name: STORAGE_KEY,
       onRehydrateStorage: () => (state) => {
-        if (!state) return;
-        if (!state.seeded) {
-          const seed = buildSeedData();
-          useAppStore.setState({ ...seed, hydrated: true });
-        } else {
-          useAppStore.setState({ hydrated: true });
+        if (!state?.seeded) {
+          useAppStore.setState(buildSeedData());
         }
       },
       partialize: (s) => ({
@@ -393,7 +386,7 @@ export function createScopeSection(
 /** Ensure seed data exists even before persist rehydration completes */
 export function ensureSeeded() {
   const state = useAppStore.getState();
-  if (!state.seeded && state.clients.length === 0) {
-    useAppStore.setState({ ...buildSeedData(), hydrated: true });
+  if (!state.seeded || state.clients.length === 0) {
+    useAppStore.setState(buildSeedData());
   }
 }

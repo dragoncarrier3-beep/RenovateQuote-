@@ -71,23 +71,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const logout = useAuthStore((s) => s.logout);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const authHydrated = useAuthStore((s) => s.hydrated);
-  const appHydrated = useAppStore((s) => s.hydrated);
+  const email = useAuthStore((s) => s.email);
   const settings = useAppStore((s) => s.settings);
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     ensureSeeded();
+    setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (authHydrated && !isAuthenticated) {
+    if (!mounted) return;
+    if (!isAuthenticated) {
       router.replace("/login");
     }
-  }, [authHydrated, isAuthenticated, router]);
+  }, [mounted, isAuthenticated, router]);
 
-  // Brief gate only — never spin forever if hydration stalls
-  if (!authHydrated || !appHydrated) {
+  // Only wait for client mount (one paint) — never block on zustand flags
+  if (!mounted) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--rq-warm)]">
         <div className="text-center">
@@ -111,10 +113,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Building2 className="h-5 w-5" />
             </div>
             <div>
-              <p className="font-[family-name:var(--font-display)] text-lg leading-tight text-[var(--rq-charcoal)]">
+              <p className="font-display text-lg leading-tight text-[var(--rq-charcoal)]">
                 RenovateQuote
               </p>
-              <p className="text-[11px] text-[var(--rq-muted)] truncate max-w-[160px]">
+              <p className="max-w-[160px] truncate text-[11px] text-[var(--rq-muted)]">
                 {settings.businessName}
               </p>
             </div>
@@ -149,23 +151,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </SheetTrigger>
               <SheetContent side="left" className="w-72 p-4">
                 <SheetHeader className="mb-4">
-                  <SheetTitle className="font-[family-name:var(--font-display)]">
-                    RenovateQuote
-                  </SheetTitle>
+                  <SheetTitle className="font-display">RenovateQuote</SheetTitle>
                 </SheetHeader>
                 <NavLinks onNavigate={() => setOpen(false)} />
               </SheetContent>
             </Sheet>
-            <span className="font-[family-name:var(--font-display)] text-base">
-              RenovateQuote
-            </span>
+            <span className="font-display text-base">RenovateQuote</span>
           </div>
           <div className="hidden text-sm text-[var(--rq-muted)] lg:block">
             Kitchen & bathroom quoting
           </div>
-          <div className="text-sm text-[var(--rq-charcoal)]">
-            {useAuthStore.getState().email}
-          </div>
+          <div className="text-sm text-[var(--rq-charcoal)]">{email}</div>
         </header>
         <main className="px-4 py-6 lg:px-8 lg:py-8">{children}</main>
       </div>

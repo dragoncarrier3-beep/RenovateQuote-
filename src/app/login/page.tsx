@@ -11,7 +11,7 @@ export default function LoginPage() {
   const router = useRouter();
   const login = useAuthStore((s) => s.login);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const hydrated = useAuthStore((s) => s.hydrated);
+  const [mounted, setMounted] = useState(false);
   const [email, setEmail] = useState(DEMO_CREDENTIALS.email);
   const [password, setPassword] = useState(DEMO_CREDENTIALS.password);
   const [error, setError] = useState("");
@@ -19,13 +19,14 @@ export default function LoginPage() {
 
   useEffect(() => {
     ensureSeeded();
+    setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (hydrated && isAuthenticated) {
+    if (mounted && isAuthenticated) {
       router.replace("/dashboard");
     }
-  }, [hydrated, isAuthenticated, router]);
+  }, [mounted, isAuthenticated, router]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,7 +41,7 @@ export default function LoginPage() {
     router.push("/dashboard");
   }
 
-  if (!hydrated) {
+  if (!mounted) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--rq-warm)]">
         <p className="text-sm text-[var(--rq-muted)]">Loading…</p>
@@ -62,7 +63,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--rq-charcoal)] text-[var(--rq-brass)]">
             <Building2 className="h-7 w-7" />
           </div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--rq-charcoal)]">
+          <h1 className="font-display text-3xl text-[var(--rq-charcoal)]">
             RenovateQuote
           </h1>
           <p className="mt-2 text-sm text-[var(--rq-muted)]">
@@ -70,10 +71,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="rq-card space-y-4 p-6 sm:p-8"
-        >
+        <form onSubmit={handleSubmit} className="rq-card space-y-4 p-6 sm:p-8">
           <div>
             <label className="rq-label" htmlFor="email">
               Email

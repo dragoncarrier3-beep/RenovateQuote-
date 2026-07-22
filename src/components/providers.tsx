@@ -1,51 +1,52 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAuthStore } from "@/lib/auth";
 import { useAppStore, ensureSeeded } from "@/lib/store";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
+function finishHydration() {
+  ensureSeeded();
+  useAuthStore.setState({ hydrated: true });
+  useAppStore.setState({ hydrated: true });
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
-  const setAuthHydrated = useAuthStore((s) => s.setHydrated);
-  const setAppHydrated = useAppStore((s) => s.setHydrated);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    // Handle cases where persist already rehydrated synchronously
-    if (useAuthStore.persist.hasHydrated()) {
-      setAuthHydrated(true);
-    }
-    if (useAppStore.persist.hasHydrated()) {
-      ensureSeeded();
-      setAppHydrated(true);
-    }
-
-    const unsubAuth = useAuthStore.persist.onFinishHydration(() => {
-      setAuthHydrated(true);
-    });
-    const unsubApp = useAppStore.persist.onFinishHydration(() => {
-      ensureSeeded();
-      setAppHydrated(true);
-    });
-
-    // Safety timeout so UI never infinite-loads
-    const t = setTimeout(() => {
-      ensureSeeded();
-      setAuthHydrated(true);
-      setAppHydrated(true);
-    }, 800);
-
-    return () => {
-      unsubAuth();
-      unsubApp();
-      clearTimeout(t);
+    // Mark stores hydrated as soon as we are on the client
+    const mark = () => {
+      finishHydration();
+      setReady(true);
     };
-  }, [setAuthHydrated, setAppHydrated]);
+
+    if (useAuthStore.persist.hasHydrated() && useAppStore.persist.hasHydrated()) {
+      mark();
+    } else {
+      const unsubAuth = useAuthStore.persist.onFinishHydration(() => {
+        if (useAppStore.persist.hasHydrated()) mark();
+      });
+      const unsubApp = useAppStore.persist.onFinishHydration(() => {
+        if (useAuthStore.persist.hasHydrated()) mark();
+      });
+
+      // Never leave the UI spinning — hydrate within 100ms regardless
+      const t = setTimeout(mark, 100);
+
+      return () => {
+        unsubAuth();
+        unsubApp();
+        clearTimeout(t);
+      };
+    }
+  }, []);
 
   return (
     <TooltipProvider>
       {children}
-      <Toaster richColors position="top-right" />
+      {ready ? <Toaster richColors position="top-right" /> : null}
     </TooltipProvider>
   );
 }

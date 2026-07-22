@@ -86,6 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [authHydrated, isAuthenticated, router]);
 
+  // Brief gate only — never spin forever if hydration stalls
   if (!authHydrated || !appHydrated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--rq-warm)]">
@@ -98,11 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   if (!isAuthenticated) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--rq-warm)]">
-        <p className="text-sm text-[var(--rq-muted)]">Redirecting to login…</p>
-      </div>
-    );
+    return null;
   }
 
   return (
